@@ -3,17 +3,17 @@ package io.github.benji377.timety.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Core palette shared across the app's sections.
-val TaskColor = Color(0xFF2563EB)
-val FocusColor = Color(0xFF16A34A)
-val HabitColor = Color(0xFF7C3AED)
-val GoalColor = Color(0xFFEA580C)
+val TaskColor = Color(0xFF3F8F6B)
+val FocusColor = Color(0xFFE8896B)
+val HabitColor = Color(0xFF8E7CC3)
+val GoalColor = Color(0xFF6E8FD8)
 val UserColor = Color(0xFFDC2626)
 val WarningAccent = Color(0xFFF59E0B)
 
-val InkLight = Color(0xFF111111)
+val InkLight = Color(0xFF16213A)
 val InkDark = Color(0xFFE6E6E6)
-val PaperLight = Color(0xFFFFF8EF)
-val PaperAltLight = Color(0xFFF6EEDB)
+val PaperLight = Color(0xFFF7FAFC)
+val PaperAltLight = Color(0xFFE9F3EE)
 val PaperDark = Color(0xFF000000)
 val PaperAltDark = Color(0xFF0E0E0E)
 
@@ -21,7 +21,7 @@ val PaperAltDark = Color(0xFF0E0E0E)
 // stroke weight a full-contrast border reads as a hard outline around every element, which is the
 // look the flat pass is removing. These sit ~1.8:1 against their own mode's paper background -
 // enough to separate two surfaces, not enough to compete with content.
-val BorderLight = Color(0xFFC9BFAC)
+val BorderLight = Color(0xFFDDE6EC)
 val BorderDark = Color(0xFF4A4A4A)
 
 // Semantic colors derived from the core palette.
