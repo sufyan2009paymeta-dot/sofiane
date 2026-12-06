@@ -1,5 +1,6 @@
 package io.github.benji377.timety.ui.sofiane
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -60,15 +61,18 @@ fun PrayerCard(modifier: Modifier = Modifier) {
     val (prayer, target) = remember(now.withNano(0).withSecond(0)) { PrayerTimes.next(now) }
     val left = Duration.between(now, target).coerceAtLeast(Duration.ZERO)
     val countdown = run { val t = left.seconds; "%02d:%02d:%02d".format(t / 3600, (t % 3600) / 60, t % 60) }
-    Column(
-        modifier = modifier
-            .background(PrayerBg, RoundedCornerShape(24.dp))
-            .padding(16.dp)
-    ) {
+    androidx.compose.foundation.layout.Box(modifier = modifier.background(PrayerBg, RoundedCornerShape(24.dp))) {
+    androidx.compose.material3.Icon(
+        androidx.compose.ui.graphics.vector.ImageVector.vectorResource(io.github.benji377.timety.R.drawable.ic_sf_mosque), null,
+        tint = PrayerAccent.copy(alpha = 0.22f),
+        modifier = Modifier.align(Alignment.BottomEnd).size(84.dp).padding(end = 6.dp, bottom = 4.dp)
+    )
+    Column(modifier = Modifier.padding(16.dp)) {
         Text(if (arabic) "الصلاة القادمة" else "Next Prayer", fontSize = 13.sp, color = Ink.copy(alpha = 0.6f))
         Text(prayerLabel(prayer.nameKey, arabic), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
         Text(countdown, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = PrayerAccent)
         Text(prayer.time.format(DateTimeFormatter.ofPattern("h:mm a")), fontSize = 13.sp, color = Ink.copy(alpha = 0.6f))
+    }
     }
 }
 

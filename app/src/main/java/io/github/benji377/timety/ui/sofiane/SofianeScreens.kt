@@ -26,6 +26,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -45,6 +46,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.content.Intent
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import io.github.benji377.timety.services.FocusTimerManager
@@ -86,6 +91,7 @@ private val CardWhite = Color.White
 private val ScreenTop = Color(0xFFEAF3EF)
 private val ScreenBottom = Color(0xFFF7FAFC)
 
+private fun ratio(a: Int, b: Int) = "\u2066$a / $b\u2069"
 private fun isAr() = Locale.getDefault().language == "ar"
 private fun t(en: String, ar: String) = if (isAr()) ar else en
 private val zone: ZoneId get() = ZoneId.systemDefault()
@@ -252,7 +258,7 @@ fun SofianeToday(
         // Today's tasks
         Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(t("Today's Tasks", "مهام اليوم"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
-            Text("$done / ${list.size}", fontSize = 14.sp, color = Muted)
+            Text(ratio(done, list.size), fontSize = 14.sp, color = Muted)
             Spacer(Modifier.width(10.dp))
             Bar(if (list.isEmpty()) 0f else done.toFloat() / list.size, Modifier.width(90.dp))
         }
@@ -314,7 +320,39 @@ fun SofianeToday(
         Spacer(Modifier.height(12.dp))
         PrayerChecks()
         Spacer(Modifier.height(12.dp))
+        AzkarCard()
+        Spacer(Modifier.height(12.dp))
         PomodoroCard(onFocus, Modifier.padding(horizontal = 16.dp).fillMaxWidth())
+    }
+}
+
+private val AZKAR = listOf(
+    Triple("أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ", "Verily, in the remembrance of Allah do hearts find rest.", "الرعد ١٣:٢٨"),
+    Triple("سُبْحَانَ اللَّهِ وَبِحَمْدِهِ سُبْحَانَ اللَّهِ الْعَظِيمِ", "Glory and praise be to Allah, glory be to Allah the Almighty.", "x٣٣"),
+    Triple("أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ", "I seek Allah's forgiveness and turn to Him in repentance.", "x١٠٠"),
+    Triple("لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ", "There is no power and no strength except with Allah.", "x١٠"),
+    Triple("حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ", "Allah is enough for me. There is no god but Him. In Him I trust.", "التوبة ٩:١٢٩ x٧"),
+)
+
+@Composable
+private fun AzkarCard() {
+    var i by remember { mutableStateOf(0) }
+    val z = AZKAR[i]
+    SoftCard(Color(0xFFEFE9FA), Modifier.padding(horizontal = 16.dp).fillMaxWidth(), onClick = { i = (i + 1) % AZKAR.size }) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconBubble(R.drawable.ic_sf_book, Color(0xFFD9CCF3), Color(0xFF6B4FB0), 36.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(t("Azkar", "الأذكار"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
+                Text("${i + 1}/${AZKAR.size}", fontSize = 12.sp, color = Muted)
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(z.first, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Ink, lineHeight = 36.sp,
+                modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Spacer(Modifier.height(6.dp))
+            if (!isAr()) Text(z.second, fontSize = 13.sp, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(z.third + "  ·  " + t("tap for next", "اضغط للتالي"), fontSize = 12.sp, color = Color(0xFF6B4FB0), modifier = Modifier.fillMaxWidth().padding(top = 4.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
     }
 }
 
@@ -563,7 +601,7 @@ fun SofianeHabits(
         Spacer(Modifier.height(18.dp))
         Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(t("Today's Habits", "عادات اليوم"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
-            Text("$doneCount / ${due.size}", fontSize = 14.sp, color = Muted)
+            Text(ratio(doneCount, due.size), fontSize = 14.sp, color = Muted)
             Spacer(Modifier.width(10.dp))
             Bar(if (due.isEmpty()) 0f else doneCount.toFloat() / due.size, Modifier.width(90.dp))
             Spacer(Modifier.width(10.dp))
@@ -585,7 +623,7 @@ fun SofianeHabits(
                             Spacer(Modifier.width(12.dp))
                             Column {
                                 Text(h.habit.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1)
-                                Text("$count / $target", fontSize = 13.sp, color = Muted)
+                                Text(ratio(count, target), fontSize = 13.sp, color = Muted)
                             }
                         }
                         Box(Modifier.size(44.dp).clip(CircleShape).clickable { habitVm.toggleCompletionToday(h.habit.id) }, contentAlignment = Alignment.Center) {
@@ -655,8 +693,27 @@ fun SofianeFocus(
             last = n
         }
     }
-    var noisePlaying by remember { mutableStateOf(true) }
+    var noisePlaying by remember { mutableStateOf(false) }
     var vol by remember { mutableStateOf(0.55f) }
+    var soundIdx by remember { mutableStateOf(1) }
+    val sounds = listOf(
+        Triple(R.raw.sf_forest, "Forest", "الغابة"),
+        Triple(R.raw.sf_ocean, "Ocean", "المحيط"),
+        Triple(R.raw.sf_rain, "Rain", "المطر"),
+        Triple(R.raw.sf_cafe, "Cafe", "المقهى"),
+    )
+    val player = remember { arrayOfNulls<android.media.MediaPlayer>(1) }
+    DisposableEffect(soundIdx) {
+        val mp = android.media.MediaPlayer.create(ctx, sounds[soundIdx].first)
+        mp?.isLooping = true
+        player[0] = mp
+        onDispose { mp?.release(); player[0] = null }
+    }
+    LaunchedEffect(noisePlaying, soundIdx) {
+        val mp = player[0]
+        if (noisePlaying) mp?.start() else if (mp?.isPlaying == true) mp.pause()
+    }
+    LaunchedEffect(vol, soundIdx) { player[0]?.setVolume(vol, vol) }
 
     Screen {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.Top) {
@@ -737,14 +794,23 @@ fun SofianeFocus(
                     Text(t("White Noise", "ضوضاء بيضاء"), fontSize = 14.sp, color = Ink)
                     Spacer(Modifier.height(18.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(t("Ocean", "المحيط"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.weight(1f))
+                        Text(t(sounds[soundIdx].second, sounds[soundIdx].third), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                            modifier = Modifier.weight(1f).clickable { noisePlaying = noisePlaying; soundIdx = (soundIdx + 1) % sounds.size })
                         Box(Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.8f)).clickable { noisePlaying = !noisePlaying }, contentAlignment = Alignment.Center) {
                             Text(if (noisePlaying) "II" else "▶", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Blue)
                         }
                     }
                     Spacer(Modifier.height(14.dp))
+                    var barW by remember { mutableStateOf(1) }
+                    Box(Modifier.fillMaxWidth().height(22.dp)
+                        .onSizeChanged { barW = it.width.coerceAtLeast(1) }
+                        .pointerInput(Unit) {
+                            detectHorizontalDragGestures(onDragStart = { o -> vol = (o.x / barW).coerceIn(0f, 1f) }) { c, _ -> vol = (c.position.x / barW).coerceIn(0f, 1f) }
+                        }.pointerInput(Unit) { detectTapGestures { o -> vol = (o.x / barW).coerceIn(0f, 1f) } },
+                        contentAlignment = Alignment.CenterStart) {
                     Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.4f))) {
                         Box(Modifier.fillMaxWidth(vol).height(6.dp).clip(RoundedCornerShape(50)).background(Color.White))
+                    }
                     }
                 }
             }
@@ -754,7 +820,7 @@ fun SofianeFocus(
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(t("Today's Focus", "تركيز اليوم"), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
-                    Text(t("$todaySessions / 4 sessions", "$todaySessions / 4 جلسات"), fontSize = 13.sp, color = Muted)
+                    Text(t("${ratio(todaySessions, 4)} sessions", "${ratio(todaySessions, 4)} جلسات"), fontSize = 13.sp, color = Muted)
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
