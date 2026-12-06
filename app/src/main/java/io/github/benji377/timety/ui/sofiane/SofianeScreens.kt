@@ -863,7 +863,8 @@ fun SofianeTasks(
     tagVm: io.github.benji377.timety.ui.viewmodel.TagViewModel = viewModel(factory = AppViewModelProvider.Factory),
     focusVm: FocusViewModel = activityScopedViewModel(),
 ) {
-    val tasks by taskVm.allTasks.collectAsState()
+    val tasksRaw by taskVm.allTasks.collectAsState()
+    val tasks = remember(tasksRaw) { tasksRaw.map { it.task } }
     val tags by tagVm.allTags.collectAsState()
     val taskTags by tagVm.taskTags.collectAsState()
     val toggle = rememberTaskCompletionToggle(taskVm, focusVm)
