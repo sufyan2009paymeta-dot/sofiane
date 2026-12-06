@@ -62,7 +62,7 @@ object AppTheme {
 
     val radiusSmall = 4.dp
     val radiusMedium = 8.dp
-    val radiusNeo = 14.dp
+    val radiusNeo = 22.dp
 
     // Full-round: segmented toggles and badges only - never chips, cards or inputs.
     val radiusPill = 24.dp
@@ -86,7 +86,7 @@ object AppTheme {
     // borderHairline for small repeated elements (dividers, chips, icon buttons, badge circles),
     // borderCard for containers that hold other things (cards, list tiles, dialogs).
     val borderHairline = 1.dp
-    val borderCard = 2.dp
+    val borderCard = 1.dp
 
     // NeoIconButton's square touch target.
     val neoIconButtonSize = 40.dp
