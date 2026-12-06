@@ -106,6 +106,8 @@ class ScreenshotTest {
             targetContext.getSystemService(android.app.LocaleManager::class.java)
                 .applicationLocales = android.os.LocaleList.forLanguageTags("ar")
         }
+        Thread.sleep(2000)
+        composeTestRule.activityRule.scenario.onActivity { it.recreate() }
         Thread.sleep(3000)
         composeTestRule.waitForIdle()
         fun arStr(id: Int): String {

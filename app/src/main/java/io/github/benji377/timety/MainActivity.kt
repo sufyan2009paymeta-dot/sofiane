@@ -108,6 +108,10 @@ class MainActivity : ComponentActivity() {
                     LocalSnackbars provides snackbars,
                     LocalTaskSkeleton provides taskSkeleton,
                     LocalClock provides appContainer.clock,
+                    androidx.compose.ui.platform.LocalLayoutDirection provides
+                        if (java.util.Locale.getDefault().language in setOf("ar", "fa", "he", "ur"))
+                            androidx.compose.ui.unit.LayoutDirection.Rtl
+                        else androidx.compose.ui.unit.LayoutDirection.Ltr,
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
