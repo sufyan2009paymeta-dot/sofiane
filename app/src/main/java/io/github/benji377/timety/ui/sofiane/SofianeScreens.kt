@@ -220,7 +220,7 @@ fun SofianeToday(
         // Next up
         SoftCard(GreenBg, Modifier.padding(horizontal = 16.dp).fillMaxWidth(), onClick = { onTask(next?.id) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconBubble(R.drawable.ic_sf_check, Green, Color.White, 56.dp)
+                IconBubble(R.drawable.ic_sf_tick, Green, Color.White, 56.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(t("NEXT UP", "التالي"), fontSize = 12.sp, color = Green, fontWeight = FontWeight.SemiBold)
@@ -252,7 +252,7 @@ fun SofianeToday(
                                 .clickable { toggle(tk) },
                             contentAlignment = Alignment.Center
                         ) {
-                            if (tk.isCompleted) Icon(ImageVector.vectorResource(R.drawable.ic_sf_check), null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            if (tk.isCompleted) Icon(ImageVector.vectorResource(R.drawable.ic_sf_tick), null, tint = Color.White, modifier = Modifier.size(16.dp))
                             else Box(Modifier.size(30.dp).clip(CircleShape).background(Color.White).padding(2.dp).clip(CircleShape).background(Color(0xFFDDE3EA)).padding(2.dp).clip(CircleShape).background(Color.White))
                         }
                         Spacer(Modifier.width(12.dp))
@@ -301,14 +301,14 @@ fun SofianeToday(
 @Composable
 private fun WeekDots(days: Set<LocalDate>, today: LocalDate) {
     val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for (i in 0..6) {
             val d = monday.plusDays(i.toLong())
             val on = d in days
             Box(
-                Modifier.size(22.dp).clip(CircleShape).background(if (on) Purple else Color(0xFFF7F4FC)),
+                Modifier.size(19.dp).clip(CircleShape).background(if (on) Purple else Color(0xFFF7F4FC)),
                 contentAlignment = Alignment.Center
-            ) { if (on) Icon(ImageVector.vectorResource(R.drawable.ic_sf_check), null, tint = Color.White, modifier = Modifier.size(12.dp)) }
+            ) { if (on) Icon(ImageVector.vectorResource(R.drawable.ic_sf_tick), null, tint = Color.White, modifier = Modifier.size(11.dp)) }
         }
     }
 }
@@ -401,13 +401,13 @@ fun SofianeCalendar(
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                IconBubble(if (ev.kind == 1) R.drawable.ic_sf_moon else R.drawable.ic_sf_check, accent, Color.White, 36.dp)
+                                IconBubble(if (ev.kind == 1) R.drawable.ic_sf_moon else R.drawable.ic_sf_tick, accent, Color.White, 36.dp)
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(ev.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1)
                                     Text(ev.sub, fontSize = 12.sp, color = Muted)
                                 }
-                                if (ev.done) Icon(ImageVector.vectorResource(R.drawable.ic_sf_check), null, tint = accent, modifier = Modifier.size(20.dp))
+                                if (ev.done) Icon(ImageVector.vectorResource(R.drawable.ic_sf_tick), null, tint = accent, modifier = Modifier.size(20.dp))
                             }
                         }
                     }
@@ -525,7 +525,7 @@ fun SofianeHabits(
                         }
                         Box(Modifier.size(44.dp).clip(CircleShape).clickable { habitVm.toggleCompletionToday(h.habit.id) }, contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(progress = { frac }, modifier = Modifier.size(40.dp), color = Green, trackColor = Color(0xFFE2E8EE), strokeWidth = 4.dp)
-                            if (frac >= 1f) Icon(ImageVector.vectorResource(R.drawable.ic_sf_check), null, tint = Green, modifier = Modifier.size(20.dp))
+                            if (frac >= 1f) Icon(ImageVector.vectorResource(R.drawable.ic_sf_tick), null, tint = Green, modifier = Modifier.size(20.dp))
                             else Text("${(frac * 100).toInt()}%", fontSize = 10.sp, color = Muted)
                         }
                     }
@@ -645,10 +645,10 @@ fun SofianeFocus(
                             Text(if (noisePlaying) "II" else "▶", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Blue)
                         }
                     }
-                    Slider(
-                        value = vol, onValueChange = { vol = it },
-                        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White, inactiveTrackColor = Color.White.copy(alpha = 0.4f))
-                    )
+                    Spacer(Modifier.height(14.dp))
+                    Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.4f))) {
+                        Box(Modifier.fillMaxWidth(vol).height(6.dp).clip(RoundedCornerShape(50)).background(Color.White))
+                    }
                 }
             }
         }
@@ -665,7 +665,7 @@ fun SofianeFocus(
                         Box(
                             Modifier.size(34.dp).clip(CircleShape).background(if (i <= todaySessions) Green else Color(0xFFF0F3F7)),
                             contentAlignment = Alignment.Center
-                        ) { if (i <= todaySessions) Icon(ImageVector.vectorResource(R.drawable.ic_sf_check), null, tint = Color.White, modifier = Modifier.size(18.dp)) }
+                        ) { if (i <= todaySessions) Icon(ImageVector.vectorResource(R.drawable.ic_sf_tick), null, tint = Color.White, modifier = Modifier.size(18.dp)) }
                         Spacer(Modifier.width(8.dp))
                     }
                     Spacer(Modifier.weight(1f))
