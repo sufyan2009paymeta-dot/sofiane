@@ -101,6 +101,12 @@ class ScreenshotTest {
         composeTestRule.waitForIdle()
         takeScreenshot("04_focus_screen")
 
+        composeTestRule.onNodeWithText(str(R.string.navigationToday)).performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("All tasks").performClick()
+        composeTestRule.waitForIdle()
+        Thread.sleep(800)
+        takeScreenshot("09_tasks")
         // Arabic / RTL pass
         composeTestRule.runOnUiThread {
             targetContext.getSystemService(android.app.LocaleManager::class.java)
