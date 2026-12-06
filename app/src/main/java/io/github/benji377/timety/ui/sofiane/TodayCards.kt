@@ -1,5 +1,6 @@
 package io.github.benji377.timety.ui.sofiane
 
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
