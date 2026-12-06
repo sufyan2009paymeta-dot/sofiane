@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.Image
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.painterResource
+import io.github.benji377.timety.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -92,15 +95,35 @@ fun PomodoroCard(onStart: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** Two-column row: prayer card and Pomodoro tile, as on the mockup's Today screen. */
+/** Two-column row: prayer card and Pomodoro tile, under the mascot, as on the mockup's Today screen. */
 @Composable
 fun TodayCardsRow(onStartFocus: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        PrayerCard(Modifier.weight(1f))
-        PomodoroCard(onStartFocus, Modifier.weight(1f))
+    val arabic = Locale.getDefault().language == "ar"
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (arabic) "خطوات صغيرة. تقدّم كبير." else "Small steps. Big progress.",
+                    fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink.copy(alpha = 0.7f)
+                )
+            }
+            Image(
+                painter = painterResource(R.drawable.sofiane_mascot),
+                contentDescription = null,
+                modifier = Modifier.height(110.dp).width(110.dp)
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            PrayerCard(Modifier.weight(1f))
+            PomodoroCard(onStartFocus, Modifier.weight(1f))
+        }
     }
 }
