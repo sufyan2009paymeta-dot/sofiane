@@ -44,6 +44,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import io.github.benji377.timety.services.FocusTimerManager
+import io.github.benji377.timety.services.FocusTimerService
+import io.github.benji377.timety.services.TimerPhase
+import io.github.benji377.timety.data.model.focus.FocusModeEntity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.task.TaskEntity
@@ -117,6 +124,17 @@ private fun Header(title: String, subtitle: String, trailing: @Composable () -> 
             Text(subtitle, fontSize = 15.sp, color = Muted)
         }
         trailing()
+    }
+}
+
+@Composable
+private fun HeaderArt() {
+    Box(Modifier.size(width = 170.dp, height = 140.dp)) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            drawCircle(Color(0xFFFBE7B8), radius = size.minDimension * 0.17f, center = androidx.compose.ui.geometry.Offset(size.width * 0.28f, size.height * 0.28f))
+            drawOval(Color(0xFFDDEBD3), topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.12f, size.height * 0.72f), size = androidx.compose.ui.geometry.Size(size.width * 1.0f, size.height * 0.6f))
+        }
+        Box(Modifier.align(Alignment.BottomEnd)) { Mascot(120.dp) }
     }
 }
 
@@ -213,7 +231,7 @@ fun SofianeToday(
                 Text(t("Today", "اليوم"), fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
                 Text(t("Small steps. Big progress.", "خطوات صغيرة. تقدّم كبير."), fontSize = 15.sp, color = Muted)
             }
-            Mascot(130.dp)
+            HeaderArt()
         }
         Spacer(Modifier.height(8.dp))
 
@@ -294,7 +312,42 @@ fun SofianeToday(
             PrayerCard(Modifier.weight(1f))
         }
         Spacer(Modifier.height(12.dp))
+        PrayerChecks()
+        Spacer(Modifier.height(12.dp))
         PomodoroCard(onFocus, Modifier.padding(horizontal = 16.dp).fillMaxWidth())
+    }
+}
+
+@Composable
+private fun PrayerChecks() {
+    val ctx = LocalContext.current
+    val prefs = remember { ctx.getSharedPreferences("sofiane_prayers", android.content.Context.MODE_PRIVATE) }
+    val today = LocalDate.now()
+    val times = remember(today) { PrayerTimes.sixTimes(today) }
+    val checks = remember { mutableStateOf(times.filter { prefs.getBoolean("$today:${it.nameKey}", false) }.map { it.nameKey }.toSet()) }
+    SoftCard(CardWhite, Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            times.forEach { p ->
+                val on = p.nameKey in checks.value
+                val canCheck = p.nameKey != "sunrise"
+                Column(
+                    Modifier.weight(1f).let { m -> if (canCheck) m.clickable {
+                        val n = !on
+                        prefs.edit().putBoolean("$today:${p.nameKey}", n).apply()
+                        checks.value = if (n) checks.value + p.nameKey else checks.value - p.nameKey
+                    } else m },
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(prayerName(p.nameKey), fontSize = 12.sp, color = Muted, maxLines = 1)
+                    Text(p.time.fmt().replace(" AM", "").replace(" PM", ""), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+                    Spacer(Modifier.height(6.dp))
+                    Box(
+                        Modifier.size(24.dp).clip(CircleShape).background(if (on) Blue else if (canCheck) Color(0xFFEFF2F7) else Color.Transparent),
+                        contentAlignment = Alignment.Center
+                    ) { if (on) Icon(ImageVector.vectorResource(R.drawable.ic_sf_tick), null, tint = Color.White, modifier = Modifier.size(14.dp)) }
+                }
+            }
+        }
     }
 }
 
@@ -349,7 +402,7 @@ fun SofianeCalendar(
                 Text(t("Calendar", "التقويم"), fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
                 Text(t("Plan today. A better you tomorrow.", "خطّط اليوم. وكن أفضل غدًا."), fontSize = 15.sp, color = Muted)
             }
-            Mascot(130.dp)
+            HeaderArt()
         }
         Spacer(Modifier.height(8.dp))
 
@@ -401,7 +454,7 @@ fun SofianeCalendar(
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                IconBubble(if (ev.kind == 1) R.drawable.ic_sf_moon else R.drawable.ic_sf_tick, accent, Color.White, 36.dp)
+                                IconBubble(if (ev.kind == 1) R.drawable.ic_sf_mosque else R.drawable.ic_sf_tick, accent, Color.White, 36.dp)
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(ev.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1)
@@ -449,9 +502,21 @@ fun SofianeCalendar(
 }
 
 private fun prayerName(key: String): String = if (isAr()) {
-    when (key) { "fajr" -> "الفجر"; "dhuhr" -> "الظهر"; "asr" -> "العصر"; "maghrib" -> "المغرب"; else -> "العشاء" }
+    when (key) { "fajr" -> "الفجر"; "sunrise" -> "الشروق"; "dhuhr" -> "الظهر"; "asr" -> "العصر"; "maghrib" -> "المغرب"; else -> "العشاء" }
 } else {
-    when (key) { "fajr" -> "Fajr"; "dhuhr" -> "Dhuhr"; "asr" -> "Asr"; "maghrib" -> "Maghrib"; else -> "Isha" }
+    when (key) { "fajr" -> "Fajr"; "sunrise" -> "Sunrise"; "dhuhr" -> "Dhuhr"; "asr" -> "Asr"; "maghrib" -> "Maghrib"; else -> "Isha" }
+}
+
+private fun habitIcon(name: String): Int {
+    val n = name.lowercase()
+    return when {
+        listOf("read", "book", "quran", "قرآن", "قراءة", "اقرأ").any { n.contains(it) } -> R.drawable.ic_sf_book
+        listOf("water", "drink", "ماء", "شرب").any { n.contains(it) } -> R.drawable.ic_sf_drop
+        listOf("workout", "exercise", "gym", "run", "رياضة", "تمرين").any { n.contains(it) } -> R.drawable.ic_sf_dumbbell
+        listOf("pray", "salah", "صلاة", "صلا").any { n.contains(it) } -> R.drawable.ic_sf_mosque
+        listOf("sleep", "bed", "نوم").any { n.contains(it) } -> R.drawable.ic_sf_moon
+        else -> R.drawable.ic_sf_leaf
+    }
 }
 
 // =====================================================================================
@@ -480,7 +545,7 @@ fun SofianeHabits(
                 Text(t("Habits", "العادات"), fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
                 Text(t("Better habits. A brighter you.", "عادات أفضل. نسخة أفضل منك."), fontSize = 15.sp, color = Muted)
             }
-            Mascot(130.dp)
+            HeaderArt()
         }
         Spacer(Modifier.height(8.dp))
         SoftCard(GreenBg, Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
@@ -516,7 +581,7 @@ fun SofianeHabits(
                     val col = Color(h.habit.colorValue)
                     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Row(Modifier.weight(1f).clickable { onHabit(h.habit.id) }, verticalAlignment = Alignment.CenterVertically) {
-                            IconBubble(R.drawable.ic_sf_leaf, col.copy(alpha = 0.18f), col, 48.dp)
+                            IconBubble(habitIcon(h.habit.name), col.copy(alpha = 0.18f), col, 48.dp)
                             Spacer(Modifier.width(12.dp))
                             Column {
                                 Text(h.habit.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1)
@@ -567,6 +632,18 @@ fun SofianeFocus(
     val todaySessions = remember(sessions, today) { sessions.count { it.startTime.atZone(zone).toLocalDate() == today } }
     val mins = remember(sessions, today) { focusVm.getMinutesFocusedOnDay(today) }
 
+    val ctx = LocalContext.current
+    val ts by FocusTimerManager.timerState.collectAsState()
+    val active = ts.phase != TimerPhase.IDLE && !ts.isStopwatch
+    val modes by focusVm.allModesWithPhases.collectAsState()
+    fun send(action: String) {
+        val intent = Intent(ctx, FocusTimerService::class.java).apply { this.action = action }
+        if (action == FocusTimerService.ACTION_START) ContextCompat.startForegroundService(ctx, intent) else ctx.startService(intent)
+    }
+    fun startPomodoro() {
+        val m = modes.firstOrNull { it.mode.id == FocusModeEntity.SYSTEM_POMODORO_ID } ?: return
+        if (focusVm.startSession(m.mode, m.phases, 25, 3600)) send(FocusTimerService.ACTION_START)
+    }
     var swRunning by remember { mutableStateOf(false) }
     var swMs by remember { mutableLongStateOf(0L) }
     LaunchedEffect(swRunning) {
@@ -588,26 +665,46 @@ fun SofianeFocus(
                 Text(t("Focus", "التركيز"), fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
                 Text(t("A calmer mind. A brighter you.", "عقل أهدأ. نسخة أفضل منك."), fontSize = 15.sp, color = Muted)
             }
-            Mascot(130.dp)
+            HeaderArt()
         }
         Spacer(Modifier.height(8.dp))
 
         SoftCard(PeachBg, Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconBubble(R.drawable.ic_sf_moon, Peach, Color.White, 44.dp)
+                    IconBubble(R.drawable.ic_sf_timer, Peach, Color.White, 44.dp)
                     Spacer(Modifier.width(10.dp))
-                    Text("Pomodoro", fontSize = 16.sp, color = Muted)
+                    Text(if (active && ts.isRestPhase) t("Break", "استراحة") else "Pomodoro", fontSize = 16.sp, color = Muted)
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("25:00", fontSize = 56.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
-                Text(t("Focus time", "وقت التركيز"), fontSize = 14.sp, color = Muted)
+                val secs = if (active) ts.secondsRemaining else 25 * 60
+                Text("%02d:%02d".format(secs / 60, secs % 60), fontSize = 56.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+                Text(if (active) t("Stay with it", "استمر") else t("Focus time", "وقت التركيز"), fontSize = 14.sp, color = Muted)
                 Spacer(Modifier.height(14.dp))
-                Text(
-                    t("▶  Start Focus", "▶  ابدأ التركيز"), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White,
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(Peach).clickable(onClick = onStartSession).padding(vertical = 14.dp),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
+                if (!active) {
+                    Text(
+                        t("▶  Start Focus", "▶  ابدأ التركيز"), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White,
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(Peach).clickable { startPomodoro() }.padding(vertical = 14.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                } else {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val running = ts.phase == TimerPhase.RUNNING
+                        val main = when (ts.phase) {
+                            TimerPhase.RUNNING -> t("Pause", "إيقاف مؤقت")
+                            TimerPhase.AWAITING_CONTINUE -> t("Continue", "متابعة")
+                            else -> t("Resume", "استئناف")
+                        }
+                        Text(main, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.weight(1.4f).clip(RoundedCornerShape(50)).background(Peach).clickable {
+                                send(when (ts.phase) { TimerPhase.RUNNING -> FocusTimerService.ACTION_PAUSE; TimerPhase.AWAITING_CONTINUE -> FocusTimerService.ACTION_CONTINUE; else -> FocusTimerService.ACTION_START })
+                            }.padding(vertical = 12.dp))
+                        Text(t("Restart", "إعادة"), fontSize = 15.sp, color = Peach, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(50)).background(Color.White).clickable { send(FocusTimerService.ACTION_DISCARD); startPomodoro() }.padding(vertical = 12.dp))
+                        Text(t("Stop", "إنهاء"), fontSize = 15.sp, color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(50)).background(Color.White).clickable { send(FocusTimerService.ACTION_STOP) }.padding(vertical = 12.dp))
+                    }
+                }
             }
         }
         Spacer(Modifier.height(12.dp))

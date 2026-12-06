@@ -38,7 +38,12 @@ object PrayerTimes {
         return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + b - 1524.5
     }
 
-    fun forDate(
+    /** The five prayers (no sunrise). */
+    fun forDate(date: LocalDate, lat: Double = CASABLANCA_LAT, lng: Double = CASABLANCA_LNG, zone: ZoneId = ZoneId.systemDefault()): List<Prayer> =
+        sixTimes(date, lat, lng, zone).filter { it.nameKey != "sunrise" }
+
+    /** Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha. */
+    fun sixTimes(
         date: LocalDate,
         lat: Double = CASABLANCA_LAT,
         lng: Double = CASABLANCA_LNG,
@@ -64,6 +69,7 @@ object PrayerTimes {
         }
         val asrAngle = -deg(atan(1.0 / (1.0 + tan(abs(rad(lat) - decl)))))
         val fajr = angleTime(19.0, true)
+        val sunrise = angleTime(0.833, true)
         val sunset = angleTime(0.833, false)
         val dhuhr = noon + 5.0 / 60.0
         val asr = angleTime(asrAngle, false)
@@ -75,7 +81,7 @@ object PrayerTimes {
             return LocalTime.of((mins / 60) % 24, mins % 60)
         }
         return listOf(
-            Prayer("fajr", lt(fajr)), Prayer("dhuhr", lt(dhuhr)), Prayer("asr", lt(asr)),
+            Prayer("fajr", lt(fajr)), Prayer("sunrise", lt(sunrise)), Prayer("dhuhr", lt(dhuhr)), Prayer("asr", lt(asr)),
             Prayer("maghrib", lt(maghrib)), Prayer("isha", lt(isha)),
         )
     }
