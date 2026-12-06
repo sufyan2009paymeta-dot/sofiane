@@ -268,6 +268,12 @@ fun HomeScreen(
                 }
             }
 
+            io.github.benji377.timety.ui.sofiane.TodayCardsRow(
+                onStartFocus = onNavigateToFocus,
+                modifier = Modifier.padding(horizontal = AppTheme.spaceXLarge, vertical = 8.dp)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
             // Daily focus-goal progress card, hidden when today has no target.
             if (focusTargetToday != null) {
                 // Without the greeting's padding the card would sit flush against the top bar.
@@ -296,7 +302,7 @@ fun HomeScreen(
             }
 
             // With nothing above it, the divider would double the top bar's own border.
-            if (showGreeting || focusTargetToday != null || showMoodCard) HorizontalDivider()
+            HorizontalDivider()
 
             // Tasks and habits list.
             Box(
