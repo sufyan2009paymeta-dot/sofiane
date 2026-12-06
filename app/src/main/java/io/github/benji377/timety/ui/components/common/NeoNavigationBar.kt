@@ -1,31 +1,31 @@
 package io.github.benji377.timety.ui.components.common
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import io.github.benji377.timety.ui.theme.AppTheme
 
-/**
- * Standard bottom navigation bar: a bold top edge and a flat, non-elevated background,
- * so the bar reads as a distinct band separated from screen content
- * (mirroring [NeoTopBar]'s bottom border).
- */
+/** Floating rounded bottom bar, as in the Sofiane mockups. */
 @Composable
 fun NeoNavigationBar(content: @Composable RowScope.() -> Unit) {
-    Column {
-        // Top edge so the bar reads as a distinct band below the content.
-        HorizontalDivider(
-            thickness = AppTheme.borderHairline,
-            color = MaterialTheme.colorScheme.outline,
-        )
-        NavigationBar(
-            containerColor = MaterialTheme.colorScheme.background,
+    Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp, top = 4.dp)) {
+        Surface(
+            shape = RoundedCornerShape(36.dp),
+            color = Color.White,
+            shadowElevation = 8.dp,
             tonalElevation = 0.dp,
-            content = content,
-        )
+        ) {
+            NavigationBar(
+                containerColor = Color.Transparent,
+                tonalElevation = 0.dp,
+                content = content,
+            )
+        }
     }
 }

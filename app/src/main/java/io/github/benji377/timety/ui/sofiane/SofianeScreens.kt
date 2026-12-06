@@ -1,0 +1,682 @@
+package io.github.benji377.timety.ui.sofiane
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.benji377.timety.R
+import io.github.benji377.timety.data.model.task.TaskEntity
+import io.github.benji377.timety.ui.components.task.rememberTaskCompletionToggle
+import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
+import io.github.benji377.timety.ui.viewmodel.FocusViewModel
+import io.github.benji377.timety.ui.viewmodel.HabitViewModel
+import io.github.benji377.timety.ui.viewmodel.TaskViewModel
+import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
+import io.github.benji377.timety.util.habit.HabitStreaks
+import io.github.benji377.timety.util.habit.HabitUtils
+import kotlinx.coroutines.delay
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+
+// ---- palette taken from the mockups ----
+private val Ink = Color(0xFF16213A)
+private val Muted = Color(0xFF7B8497)
+private val Green = Color(0xFF3F8F6B)
+private val GreenBg = Color(0xFFE3F2EA)
+private val BlueBg = Color(0xFFE6EEFB)
+private val Blue = Color(0xFF5B7FD0)
+private val PurpleBg = Color(0xFFEDE8F8)
+private val Purple = Color(0xFF8E7CC3)
+private val PeachBg = Color(0xFFFDEBE4)
+private val Peach = Color(0xFFE8896B)
+private val CardWhite = Color.White
+private val ScreenTop = Color(0xFFEAF3EF)
+private val ScreenBottom = Color(0xFFF7FAFC)
+
+private fun isAr() = Locale.getDefault().language == "ar"
+private fun t(en: String, ar: String) = if (isAr()) ar else en
+private val zone: ZoneId get() = ZoneId.systemDefault()
+private fun TaskEntity.dueDate(): LocalDate? = dueDay ?: dueAt?.atZone(zone)?.toLocalDate()
+private fun TaskEntity.dueTime(): LocalTime? = dueAt?.atZone(zone)?.toLocalTime()
+private fun LocalTime.fmt(): String = format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()))
+
+@Composable
+private fun Screen(content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(ScreenTop, ScreenBottom, ScreenBottom)))
+    ) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 16.dp)
+        ) { content() }
+    }
+}
+
+@Composable
+private fun Header(title: String, subtitle: String, trailing: @Composable () -> Unit = {}) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 12.dp, top = 8.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Column(Modifier.weight(1f).padding(top = 12.dp)) {
+            Text(title, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+            Spacer(Modifier.height(4.dp))
+            Text(subtitle, fontSize = 15.sp, color = Muted)
+        }
+        trailing()
+    }
+}
+
+@Composable
+private fun Mascot(size: Dp = 110.dp) {
+    Image(painterResource(R.drawable.sofiane_mascot), null, Modifier.size(size))
+}
+
+@Composable
+private fun DateLine() {
+    val d = LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", Locale.getDefault()))
+    Text(d, fontSize = 14.sp, color = Muted)
+}
+
+@Composable
+private fun SoftCard(bg: Color, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+    val m = modifier
+        .clip(RoundedCornerShape(24.dp))
+        .background(bg)
+        .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+        .padding(16.dp)
+    Box(m) { content() }
+}
+
+@Composable
+private fun IconBubble(res: Int, bg: Color, tint: Color, size: Dp = 44.dp) {
+    Box(Modifier.size(size).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
+        Icon(ImageVector.vectorResource(res), null, tint = tint, modifier = Modifier.size(size * 0.5f))
+    }
+}
+
+@Composable
+private fun Bar(progress: Float, modifier: Modifier = Modifier, color: Color = Green) {
+    Box(modifier.height(6.dp).clip(RoundedCornerShape(50)).background(Color(0xFFE2E8EE))) {
+        Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(50)).background(color))
+    }
+}
+
+@Composable
+private fun TopIcons(onStats: () -> Unit, onTasks: () -> Unit, onSettings: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
+        Text(t("Stats", "إحصاءات"), fontSize = 13.sp, color = Muted, modifier = Modifier.clickable(onClick = onStats).padding(8.dp))
+        Text(t("All tasks", "كل المهام"), fontSize = 13.sp, color = Muted, modifier = Modifier.clickable(onClick = onTasks).padding(8.dp))
+        Text(t("Settings", "الإعدادات"), fontSize = 13.sp, color = Muted, modifier = Modifier.clickable(onClick = onSettings).padding(8.dp))
+    }
+}
+
+@Composable
+private fun QuoteCard(text: String, bg: Color = GreenBg) {
+    SoftCard(bg, Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(text, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Ink, modifier = Modifier.weight(1f))
+            Mascot(80.dp)
+        }
+    }
+}
+
+// =====================================================================================
+// TODAY
+// =====================================================================================
+@Composable
+fun SofianeToday(
+    onTask: (String?) -> Unit,
+    onFocus: () -> Unit,
+    onStats: () -> Unit,
+    onTasks: () -> Unit,
+    onSettings: () -> Unit,
+    taskVm: TaskViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    habitVm: HabitViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    focusVm: FocusViewModel = activityScopedViewModel(),
+) {
+    val tasks by taskVm.allTasks.collectAsState()
+    val habits by habitVm.habitsWithCompletions.collectAsState()
+    val toggle = rememberTaskCompletionToggle(taskVm, focusVm)
+    val today = LocalDate.now()
+    val nowTime = LocalTime.now()
+
+    val list = remember(tasks, today) {
+        tasks.map { it.task }
+            .filter { tk ->
+                val d = tk.dueDate()
+                d == today || (!tk.isCompleted && d != null && d < today)
+            }
+            .sortedWith(compareBy<TaskEntity>({ it.isCompleted }, { it.dueTime() ?: LocalTime.MAX }))
+    }
+    val done = list.count { it.isCompleted }
+    val next = list.firstOrNull { !it.isCompleted }
+
+    Screen {
+        TopIcons(onStats, onTasks, onSettings)
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f).padding(top = 8.dp)) {
+                DateLine()
+                Text(t("Today", "اليوم"), fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+                Text(t("Small steps. Big progress.", "خطوات صغيرة. تقدّم كبير."), fontSize = 15.sp, color = Muted)
+            }
+            Mascot(130.dp)
+        }
+        Spacer(Modifier.height(8.dp))
+
+        // Next up
+        SoftCard(GreenBg, Modifier.padding(horizontal = 16.dp).fillMaxWidth(), onClick = { onTask(next?.id) }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconBubble(R.drawable.ic_sf_check, Green, Color.White, 56.dp)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(t("NEXT UP", "التالي"), fontSize = 12.sp, color = Green, fontWeight = FontWeight.SemiBold)
+                    Text(next?.title ?: t("All done for today", "أنجزت كل شيء اليوم"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
+                    next?.dueTime()?.let { Text(it.fmt(), fontSize = 13.sp, color = Muted) }
+                }
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+
+        // Today's tasks
+        Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(t("Today's Tasks", "مهام اليوم"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
+            Text("$done / ${list.size}", fontSize = 14.sp, color = Muted)
+            Spacer(Modifier.width(10.dp))
+            Bar(if (list.isEmpty()) 0f else done.toFloat() / list.size, Modifier.width(90.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        SoftCard(CardWhite, Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+            Column {
+                if (list.isEmpty()) Text(t("Nothing due today.", "لا مهام مستحقة اليوم."), color = Muted)
+                list.take(6).forEachIndexed { i, tk ->
+                    if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFEEF1F5)))
+                    val overdue = !tk.isCompleted && ((tk.dueDate() ?: today) < today || (tk.dueTime()?.isBefore(nowTime) == true))
+                    Row(Modifier.fillMaxWidth().clickable { onTask(tk.id) }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(30.dp).clip(CircleShape)
+                                .background(if (tk.isCompleted) Green else Color.White)
+                                .clickable { toggle(tk) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (tk.isCompleted) Icon(ImageVector.vectorResource(R.drawable.ic_sf_check), null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            else Box(Modifier.size(30.dp).clip(CircleShape).background(Color.White).padding(2.dp).clip(CircleShape).background(Color(0xFFDDE3EA)).padding(2.dp).clip(CircleShape).background(Color.White))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(tk.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1)
+                            Text(tk.dueTime()?.fmt() ?: t("All day", "طوال اليوم"), fontSize = 13.sp, color = Muted)
+                        }
+                        val (label, chipBg, chipFg) = when {
+                            tk.isCompleted -> Triple(t("Done", "تم"), GreenBg, Green)
+                            overdue -> Triple(t("Overdue", "متأخر"), PeachBg, Peach)
+                            else -> Triple(t("Upcoming", "قادم"), Color(0xFFEFF2F7), Muted)
+                        }
+                        Text(label, fontSize = 12.sp, color = chipFg, modifier = Modifier.clip(RoundedCornerShape(50)).background(chipBg).padding(horizontal = 12.dp, vertical = 5.dp))
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+
+        // Streak + prayer
+        val dates = remember(habits) { habits.map { h -> h.habit to h.completions.map { it.completionDate.atZone(zone).toLocalDate() } } }
+        val streak = remember(dates, today) { dates.maxOfOrNull { (h, c) -> HabitStreaks.streaks(h, c, today).first } ?: 0 }
+        val anyDays = remember(dates) { dates.flatMap { it.second }.toSet() }
+        Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SoftCard(PurpleBg, Modifier.weight(1f)) {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBubble(R.drawable.ic_sf_flame, Color(0xFFD9D0F0), Purple, 40.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text(t("Habit Streak", "سلسلة العادات"), fontSize = 12.sp, color = Muted)
+                            Text(t("$streak days", "$streak يوم"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    WeekDots(anyDays, today)
+                }
+            }
+            PrayerCard(Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(12.dp))
+        PomodoroCard(onFocus, Modifier.padding(horizontal = 16.dp).fillMaxWidth())
+    }
+}
+
+@Composable
+private fun WeekDots(days: Set<LocalDate>, today: LocalDate) {
+    val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (i in 0..6) {
+            val d = monday.plusDays(i.toLong())
+            val on = d in days
+            Box(
+                Modifier.size(22.dp).clip(CircleShape).background(if (on) Purple else Color(0xFFF7F4FC)),
+                contentAlignment = Alignment.Center
+            ) { if (on) Icon(ImageVector.vectorResource(R.drawable.ic_sf_check), null, tint = Color.White, modifier = Modifier.size(12.dp)) }
+        }
+    }
+}
+
+// =====================================================================================
+// CALENDAR (day / week timeline with prayers)
+// =====================================================================================
+private data class Ev(val time: LocalTime?, val title: String, val sub: String, val kind: Int, val done: Boolean, val id: String?)
+
+@Composable
+fun SofianeCalendar(
+    onTask: (String?) -> Unit,
+    onMonth: () -> Unit,
+    taskVm: TaskViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val tasks by taskVm.allTasks.collectAsState()
+    var selected by remember { mutableStateOf(LocalDate.now()) }
+    var mode by remember { mutableStateOf(0) }
+    val today = LocalDate.now()
+
+    fun eventsOn(date: LocalDate): List<Ev> {
+        val out = mutableListOf<Ev>()
+        PrayerTimes.forDate(date).forEach { p ->
+            val end = p.time.plusMinutes(20)
+            out += Ev(p.time, prayerName(p.nameKey), "${p.time.fmt()} – ${end.fmt()}", 1, date < today || (date == today && p.time.isBefore(LocalTime.now())), null)
+        }
+        tasks.map { it.task }.filter { it.dueDate() == date }.forEach { tk ->
+            val tm = tk.dueTime()
+            out += Ev(tm, tk.title, tm?.let { "${it.fmt()} – ${it.plusMinutes(30).fmt()}" } ?: t("All day", "طوال اليوم"), 0, tk.isCompleted, tk.id)
+        }
+        return out.sortedBy { it.time ?: LocalTime.MIN }
+    }
+
+    Screen {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f).padding(top = 20.dp)) {
+                DateLine()
+                Text(t("Calendar", "التقويم"), fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+                Text(t("Plan today. A better you tomorrow.", "خطّط اليوم. وكن أفضل غدًا."), fontSize = 15.sp, color = Muted)
+            }
+            Mascot(130.dp)
+        }
+        Spacer(Modifier.height(8.dp))
+
+        // Day / Week / Month
+        Row(
+            Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(50)).background(Color(0xFFE9EEF3)).padding(4.dp)
+        ) {
+            listOf(t("Day", "يوم"), t("Week", "أسبوع"), t("Month", "شهر")).forEachIndexed { i, label ->
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(50))
+                        .background(if (mode == i) Color(0xFFCFE8DB) else Color.Transparent)
+                        .clickable { if (i == 2) onMonth() else mode = i }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) { Text(label, fontSize = 15.sp, fontWeight = if (mode == i) FontWeight.Bold else FontWeight.Normal, color = if (mode == i) Green else Muted) }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+
+        // week strip (Sunday first, as in the mockup)
+        val weekStart = selected.minusDays((selected.dayOfWeek.value % 7).toLong())
+        Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            for (i in 0..6) {
+                val d = weekStart.plusDays(i.toLong())
+                val sel = d == selected
+                Column(Modifier.clickable { selected = d }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()), fontSize = 12.sp, color = if (sel) Green else Muted)
+                    Spacer(Modifier.height(6.dp))
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(if (sel) Green else Color.Transparent), contentAlignment = Alignment.Center) {
+                        Text("${d.dayOfMonth}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = if (sel) Color.White else Ink)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+
+        val days = if (mode == 1) (0..6).map { weekStart.plusDays(it.toLong()) } else listOf(selected)
+        SoftCard(CardWhite, Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                days.forEach { date ->
+                    if (mode == 1) Text(date.format(DateTimeFormatter.ofPattern("EEEE d MMM", Locale.getDefault())), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Green)
+                    eventsOn(date).forEach { ev ->
+                        val (bg, accent) = if (ev.kind == 1) BlueBg to Blue else GreenBg to Green
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(ev.time?.fmt() ?: "", fontSize = 11.sp, color = Muted, modifier = Modifier.width(58.dp))
+                            Row(
+                                Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(bg)
+                                    .let { m -> if (ev.id != null) m.clickable { onTask(ev.id) } else m }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                IconBubble(if (ev.kind == 1) R.drawable.ic_sf_moon else R.drawable.ic_sf_check, accent, Color.White, 36.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(ev.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1)
+                                    Text(ev.sub, fontSize = 12.sp, color = Muted)
+                                }
+                                if (ev.done) Icon(ImageVector.vectorResource(R.drawable.ic_sf_check), null, tint = accent, modifier = Modifier.size(20.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+
+        // density + quote
+        val counts = remember(tasks) {
+            tasks.mapNotNull { it.task.completedAt?.atZone(zone)?.toLocalDate() }.groupingBy { it }.eachCount()
+        }
+        Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SoftCard(CardWhite, Modifier.weight(1f)) {
+                Column {
+                    Text(t("Task Density", "كثافة المهام"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Ink)
+                    Spacer(Modifier.height(8.dp))
+                    val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+                    for (r in 0..6) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.padding(vertical = 1.5.dp)) {
+                            for (c in 9 downTo 0) {
+                                val d = monday.minusWeeks(c.toLong()).plusDays(r.toLong())
+                                val n = counts[d] ?: 0
+                                val a = when { n == 0 -> 0.12f; n == 1 -> 0.4f; n == 2 -> 0.65f; else -> 0.95f }
+                                Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(Green.copy(alpha = a)))
+                            }
+                        }
+                    }
+                }
+            }
+            SoftCard(GreenBg, Modifier.weight(1f)) {
+                Column {
+                    Text(t("Consistent days build a brighter you.", "الأيام المنتظمة تصنع نسخة أفضل منك."), fontSize = 13.sp, color = Ink)
+                    Mascot(70.dp)
+                }
+            }
+        }
+    }
+}
+
+private fun prayerName(key: String): String = if (isAr()) {
+    when (key) { "fajr" -> "الفجر"; "dhuhr" -> "الظهر"; "asr" -> "العصر"; "maghrib" -> "المغرب"; else -> "العشاء" }
+} else {
+    when (key) { "fajr" -> "Fajr"; "dhuhr" -> "Dhuhr"; "asr" -> "Asr"; "maghrib" -> "Maghrib"; else -> "Isha" }
+}
+
+// =====================================================================================
+// HABITS
+// =====================================================================================
+@Composable
+fun SofianeHabits(
+    onHabit: (String?) -> Unit,
+    habitVm: HabitViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val habits by habitVm.habitsWithCompletions.collectAsState()
+    val today = LocalDate.now()
+    val due = remember(habits, today) { habits.filter { HabitUtils.isHabitDueToday(it, today) } }
+    val doneCount = due.count { HabitUtils.countOn(it, today) >= it.habit.timesPerDay }
+    val dates = remember(habits) { habits.map { h -> h.habit to h.completions.map { it.completionDate.atZone(zone).toLocalDate() } } }
+    val cur = remember(dates, today) { dates.maxOfOrNull { (h, c) -> HabitStreaks.streaks(h, c, today).first } ?: 0 }
+    val best = remember(dates, today) { dates.maxOfOrNull { (h, c) -> HabitStreaks.streaks(h, c, today).second } ?: 0 }
+    val anyDays = remember(dates) { dates.flatMap { it.second }.toSet() }
+    val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+    val weekDays = (0..6).count { monday.plusDays(it.toLong()) in anyDays }
+
+    Screen {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f).padding(top = 20.dp)) {
+                DateLine()
+                Text(t("Habits", "العادات"), fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+                Text(t("Better habits. A brighter you.", "عادات أفضل. نسخة أفضل منك."), fontSize = 15.sp, color = Muted)
+            }
+            Mascot(130.dp)
+        }
+        Spacer(Modifier.height(8.dp))
+        SoftCard(GreenBg, Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconBubble(R.drawable.ic_sf_flame, Color(0xFFD9D0F0), Purple, 52.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(t("Habit Streak", "سلسلة العادات"), fontSize = 13.sp, color = Muted)
+                    Text(t("$cur days", "$cur يوم"), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+                    Text(t("Keep it going!", "استمر!"), fontSize = 12.sp, color = Muted)
+                }
+                WeekDots(anyDays, today)
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(t("Today's Habits", "عادات اليوم"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
+            Text("$doneCount / ${due.size}", fontSize = 14.sp, color = Muted)
+            Spacer(Modifier.width(10.dp))
+            Bar(if (due.isEmpty()) 0f else doneCount.toFloat() / due.size, Modifier.width(90.dp))
+            Spacer(Modifier.width(10.dp))
+            Text("+", fontSize = 24.sp, color = Green, modifier = Modifier.clickable { onHabit(null) }.padding(horizontal = 6.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        SoftCard(CardWhite, Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+            Column {
+                if (due.isEmpty()) Text(t("No habits due today.", "لا عادات اليوم."), color = Muted)
+                due.forEachIndexed { i, h ->
+                    if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFEEF1F5)))
+                    val count = HabitUtils.countOn(h, today)
+                    val target = h.habit.timesPerDay.coerceAtLeast(1)
+                    val frac = (count.toFloat() / target).coerceIn(0f, 1f)
+                    val col = Color(h.habit.colorValue)
+                    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f).clickable { onHabit(h.habit.id) }, verticalAlignment = Alignment.CenterVertically) {
+                            IconBubble(R.drawable.ic_sf_leaf, col.copy(alpha = 0.18f), col, 48.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(h.habit.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1)
+                                Text("$count / $target", fontSize = 13.sp, color = Muted)
+                            }
+                        }
+                        Box(Modifier.size(44.dp).clip(CircleShape).clickable { habitVm.toggleCompletionToday(h.habit.id) }, contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(progress = { frac }, modifier = Modifier.size(40.dp), color = Green, trackColor = Color(0xFFE2E8EE), strokeWidth = 4.dp)
+                            if (frac >= 1f) Icon(ImageVector.vectorResource(R.drawable.ic_sf_check), null, tint = Green, modifier = Modifier.size(20.dp))
+                            else Text("${(frac * 100).toInt()}%", fontSize = 10.sp, color = Muted)
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SoftCard(BlueBg, Modifier.weight(1f)) {
+                Column {
+                    Text(t("This Week", "هذا الأسبوع"), fontSize = 12.sp, color = Muted)
+                    Text(t("$weekDays / 7 days", "$weekDays / 7 أيام"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
+                    Text(t("You're building momentum!", "تبني زخمًا!"), fontSize = 12.sp, color = Muted)
+                }
+            }
+            SoftCard(PurpleBg, Modifier.weight(1f)) {
+                Column {
+                    Text(t("Longest Streak", "أطول سلسلة"), fontSize = 12.sp, color = Muted)
+                    Text(t("$best days", "$best يوم"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
+                    Text(t("Your best yet!", "أفضل رقم لك!"), fontSize = 12.sp, color = Muted)
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        QuoteCard(t("A little progress every day counts. You're doing great!", "أي تقدّم صغير كل يوم يُحسب. أنت تبلي بلاءً حسنًا!"), PeachBg)
+    }
+}
+
+// =====================================================================================
+// FOCUS
+// =====================================================================================
+@Composable
+fun SofianeFocus(
+    onStartSession: () -> Unit,
+    focusVm: FocusViewModel = activityScopedViewModel(),
+) {
+    val sessions by focusVm.allSessions.collectAsState()
+    val today = LocalDate.now()
+    val todaySessions = remember(sessions, today) { sessions.count { it.startTime.atZone(zone).toLocalDate() == today } }
+    val mins = remember(sessions, today) { focusVm.getMinutesFocusedOnDay(today) }
+
+    var swRunning by remember { mutableStateOf(false) }
+    var swMs by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(swRunning) {
+        var last = System.currentTimeMillis()
+        while (swRunning) {
+            delay(30)
+            val n = System.currentTimeMillis()
+            swMs += n - last
+            last = n
+        }
+    }
+    var noisePlaying by remember { mutableStateOf(true) }
+    var vol by remember { mutableStateOf(0.55f) }
+
+    Screen {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f).padding(top = 20.dp)) {
+                DateLine()
+                Text(t("Focus", "التركيز"), fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+                Text(t("A calmer mind. A brighter you.", "عقل أهدأ. نسخة أفضل منك."), fontSize = 15.sp, color = Muted)
+            }
+            Mascot(130.dp)
+        }
+        Spacer(Modifier.height(8.dp))
+
+        SoftCard(PeachBg, Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBubble(R.drawable.ic_sf_moon, Peach, Color.White, 44.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Pomodoro", fontSize = 16.sp, color = Muted)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("25:00", fontSize = 56.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+                Text(t("Focus time", "وقت التركيز"), fontSize = 14.sp, color = Muted)
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    t("▶  Start Focus", "▶  ابدأ التركيز"), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(Peach).clickable(onClick = onStartSession).padding(vertical = 14.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SoftCard(PurpleBg, Modifier.weight(1f)) {
+                Column {
+                    Text(t("Stopwatch", "ساعة إيقاف"), fontSize = 14.sp, color = Muted)
+                    Spacer(Modifier.height(6.dp))
+                    val totalCs = swMs / 10
+                    val txt = "%02d:%02d.%02d".format(totalCs / 6000, (totalCs / 100) % 60, totalCs % 100)
+                    Text(txt, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            if (swRunning) t("Pause", "إيقاف") else t("Start", "ابدأ"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Purple,
+                            modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFDCD3F2)).clickable { swRunning = !swRunning }.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                        if (!swRunning && swMs > 0) Text(
+                            t("Reset", "تصفير"), fontSize = 14.sp, color = Muted,
+                            modifier = Modifier.clickable { swMs = 0 }.padding(8.dp)
+                        )
+                    }
+                }
+            }
+            Box(
+                Modifier.weight(1f).clip(RoundedCornerShape(24.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xFFDDE8FA), Color(0xFF7D9FDE)))).padding(16.dp)
+            ) {
+                Column {
+                    Text(t("White Noise", "ضوضاء بيضاء"), fontSize = 14.sp, color = Ink)
+                    Spacer(Modifier.height(18.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(t("Ocean", "المحيط"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.weight(1f))
+                        Box(Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.8f)).clickable { noisePlaying = !noisePlaying }, contentAlignment = Alignment.Center) {
+                            Text(if (noisePlaying) "II" else "▶", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Blue)
+                        }
+                    }
+                    Slider(
+                        value = vol, onValueChange = { vol = it },
+                        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White, inactiveTrackColor = Color.White.copy(alpha = 0.4f))
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        SoftCard(CardWhite, Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(t("Today's Focus", "تركيز اليوم"), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
+                    Text(t("$todaySessions / 4 sessions", "$todaySessions / 4 جلسات"), fontSize = 13.sp, color = Muted)
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    for (i in 1..4) {
+                        Box(
+                            Modifier.size(34.dp).clip(CircleShape).background(if (i <= todaySessions) Green else Color(0xFFF0F3F7)),
+                            contentAlignment = Alignment.Center
+                        ) { if (i <= todaySessions) Icon(ImageVector.vectorResource(R.drawable.ic_sf_check), null, tint = Color.White, modifier = Modifier.size(18.dp)) }
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Column(Modifier.clip(RoundedCornerShape(14.dp)).background(GreenBg).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                        Text("${mins / 60}h ${mins % 60}m", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink)
+                        Text(t("Focus time today", "وقت التركيز اليوم"), fontSize = 11.sp, color = Muted)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        QuoteCard(t("Distraction fades. Progress stays.", "يتلاشى التشتت. ويبقى التقدّم."))
+    }
+}

@@ -170,7 +170,7 @@ fun MainScreen(
                                     // item.activeColor indicator pill (see colors below), so it
                                     // needs to contrast against that fill rather than match it -
                                     // same selected-content-color rule as NeoFilterChip.
-                                    tint = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = if (isSelected) item.activeColor else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             },
                             label = {
@@ -183,7 +183,7 @@ fun MainScreen(
                             colors = NavigationBarItemDefaults.colors(
                                 // Solid fill, not an alpha tint: the selected-state precedent set by
                                 // NeoFilterChip is a solid saturated background with white content.
-                                indicatorColor = item.activeColor
+                                indicatorColor = item.activeColor.copy(alpha = 0.16f)
                             )
                         )
                     }
@@ -206,33 +206,26 @@ fun MainScreen(
                 .imePadding()
         ) {
             composable(BottomNavItem.Home.route) {
-                HomeScreen(
-                    onOpenNameSetting = { navController.navigate(SettingsPage.GENERAL.route) },
-                    onNavigateToFocus = {
+                io.github.benji377.timety.ui.sofiane.SofianeToday(
+                    onTask = { id -> navController.navigate(AppRoute.taskDetail(id)) },
+                    onFocus = {
                         navController.navigate(BottomNavItem.Focus.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                             launchSingleTop = true
                             restoreState = true
                         }
                     },
-                    onNavigateToTaskDetail = { taskId ->
-                        navController.navigate(AppRoute.taskDetail(taskId))
-                    },
-                    onNavigateToHabitDetail = { habitId ->
-                        navController.navigate(AppRoute.habitDetail(habitId))
-                    },
-                    onNavigateToRecurringDetail = { taskId ->
-                        navController.navigate(AppRoute.recurringTaskDetail(taskId))
-                    },
-                    onNavigateToCalendar = { navController.navigate(AppRoute.CALENDAR.route) },
-                    onNavigateToTasks = { navController.navigate(BottomNavItem.Tasks.route) },
-                    onNavigateToSettings = { navController.navigate(BottomNavItem.Settings.route) },
-                    onNavigateToStatistics = { navController.navigate(AppRoute.STATISTICS.route) }
+                    onStats = { navController.navigate(AppRoute.STATISTICS.route) },
+                    onTasks = { navController.navigate(BottomNavItem.Tasks.route) },
+                    onSettings = { navController.navigate(BottomNavItem.Settings.route) },
                 )
             }
             composable(BottomNavItem.Focus.route) {
+                io.github.benji377.timety.ui.sofiane.SofianeFocus(
+                    onStartSession = { navController.navigate("focus_session") }
+                )
+            }
+            composable("focus_session") {
                 TypeColorScope(FocusColor) {
                     FocusScreen(
                         onNavigateToModes = { navController.navigate(AppRoute.FOCUS_MODES.route) },
@@ -264,17 +257,26 @@ fun MainScreen(
                 )
             }
             composable(BottomNavItem.Habits.route) {
+                io.github.benji377.timety.ui.sofiane.SofianeHabits(
+                    onHabit = { id -> navController.navigate(AppRoute.habitDetail(id)) }
+                )
+            }
+            composable("habits_classic") {
                 TypeColorScope(HabitColor) {
                     HabitListScreen(
-                        onNavigateToHabitDetail = { habitId ->
-                            navController.navigate(AppRoute.habitDetail(habitId))
-                        },
+                        onNavigateToHabitDetail = { habitId -> navController.navigate(AppRoute.habitDetail(habitId)) },
                         onNavigateToQuickHabits = { navController.navigate(AppRoute.QUICK_HABITS.route) },
                         onNavigateToGoals = { navController.navigate(AppRoute.GOALS.route) }
                     )
                 }
             }
             composable(AppRoute.CALENDAR.route) {
+                io.github.benji377.timety.ui.sofiane.SofianeCalendar(
+                    onTask = { id -> if (id != null) navController.navigate(AppRoute.taskDetail(id)) },
+                    onMonth = { navController.navigate("calendar_month") },
+                )
+            }
+            composable("calendar_month") {
                 CalendarScreen(
                     onNavigateToTask = { taskId -> navController.navigate(AppRoute.taskDetail(taskId)) },
                     onNavigateToHabit = { habitId ->

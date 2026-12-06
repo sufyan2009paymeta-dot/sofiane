@@ -22,8 +22,8 @@ sealed class BottomNavItem(
     object Home : BottomNavItem(
         "home",
         R.string.navigationToday,
-        R.drawable.ic_home,
-        R.drawable.ic_home_filled,
+        R.drawable.ic_sf_check,
+        R.drawable.ic_sf_check,
         TaskColor
     )
 
@@ -38,8 +38,8 @@ sealed class BottomNavItem(
     object Focus : BottomNavItem(
         "focus",
         R.string.navigationFocus,
-        R.drawable.ic_coffee,
-        R.drawable.ic_coffee_filled,
+        R.drawable.ic_sf_moon,
+        R.drawable.ic_sf_moon,
         FocusColor
     )
 
@@ -54,8 +54,8 @@ sealed class BottomNavItem(
     object Habits : BottomNavItem(
         "habits",
         R.string.navigationHabits,
-        R.drawable.ic_alarm,
-        R.drawable.ic_alarm_filled,
+        R.drawable.ic_sf_leaf,
+        R.drawable.ic_sf_leaf,
         HabitColor
     )
 

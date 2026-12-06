@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="PluralsCandidate,UnusedResources">
-    <string name="appTitle">时简</string>
+    <string name="appTitle">Sofiane</string>
     <string name="globalLabelGoals">目标</string>
     <string name="globalLabelHabits">习惯</string>
     <string name="globalLabelTags">标签</string>

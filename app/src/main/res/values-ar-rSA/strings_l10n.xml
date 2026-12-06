@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="PluralsCandidate,UnusedResources">
-    <string name="appTitle">Timety</string>
+    <string name="appTitle">سفيان</string>
     <string name="globalLabelGoals">الأهداف</string>
     <string name="globalLabelHabits">العادات</string>
     <string name="globalLabelTags">التصنيفات</string>
