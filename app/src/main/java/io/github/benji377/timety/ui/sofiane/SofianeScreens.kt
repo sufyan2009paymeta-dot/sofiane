@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.content.Intent
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -842,4 +844,126 @@ fun SofianeFocus(
         Spacer(Modifier.height(12.dp))
         QuoteCard(t("Distraction fades. Progress stays.", "يتلاشى التشتت. ويبقى التقدّم."))
     }
+}
+
+// =====================================================================================
+// TASKS (smart folders + lists)
+// =====================================================================================
+private fun priorityColor(p: io.github.benji377.timety.data.model.task.Priority): Color = when (p) {
+    io.github.benji377.timety.data.model.task.Priority.VERY_HIGH -> Color(0xFFE5645A)
+    io.github.benji377.timety.data.model.task.Priority.HIGH -> Peach
+    io.github.benji377.timety.data.model.task.Priority.MEDIUM -> Color(0xFFE8C25B)
+    io.github.benji377.timety.data.model.task.Priority.LOW -> Color(0xFFB7C0D0)
+}
+
+@Composable
+fun SofianeTasks(
+    onTask: (String) -> Unit,
+    taskVm: TaskViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    tagVm: io.github.benji377.timety.ui.viewmodel.TagViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    focusVm: FocusViewModel = activityScopedViewModel(),
+) {
+    val tasks by taskVm.allTasks.collectAsState()
+    val tags by tagVm.allTags.collectAsState()
+    val taskTags by tagVm.taskTags.collectAsState()
+    val toggle = rememberTaskCompletionToggle(taskVm, focusVm)
+    val today = LocalDate.now()
+    // folder ids: "today", "week", "high", "all", "done", or "tag:<id>"
+    var folder by remember { mutableStateOf("all") }
+    var input by remember { mutableStateOf("") }
+
+    val folders = listOf(
+        "today" to t("Today", "اليوم"), "week" to t("Next 7 days", "٧ أيام"), "high" to t("High priority", "أولوية عالية"),
+        "all" to t("All", "الكل"), "done" to t("Completed", "المنجزة"),
+    )
+    val list = remember(tasks, folder, taskTags, today) {
+        val base = when {
+            folder == "done" -> tasks.filter { it.isCompleted }
+            folder == "today" -> tasks.filter { !it.isCompleted && (it.dueDate()?.let { d -> d <= today } == true) }
+            folder == "week" -> tasks.filter { !it.isCompleted && (it.dueDate()?.let { d -> d <= today.plusDays(7) } == true) }
+            folder == "high" -> tasks.filter { !it.isCompleted && it.priority.value >= 2 }
+            folder.startsWith("tag:") -> tasks.filter { tk -> !tk.isCompleted && taskTags[tk.id].orEmpty().any { "tag:" + it.id == folder } }
+            else -> tasks.filter { !it.isCompleted }
+        }
+        base.sortedWith(compareBy<TaskEntity>({ it.isCompleted }, { -it.priority.value }, { it.dueDate() ?: LocalDate.MAX }))
+    }
+
+    fun submit() {
+        var s = input.trim()
+        if (s.isEmpty()) return
+        var day: LocalDate? = null
+        var pr = io.github.benji377.timety.data.model.task.Priority.MEDIUM
+        val low = s.lowercase()
+        if (listOf("tomorrow", "غدا", "غدًا", "بكرة", "غدآ").any { low.contains(it) }) { day = today.plusDays(1) }
+        else if (listOf("today", "اليوم", "lyoum").any { low.contains(it) }) { day = today }
+        if (s.contains("!!!") || low.contains("urgent") || s.contains("عاجل")) pr = io.github.benji377.timety.data.model.task.Priority.VERY_HIGH
+        else if (s.contains("!!") || low.contains("high") || s.contains("مهم")) pr = io.github.benji377.timety.data.model.task.Priority.HIGH
+        val chosen = tags.filter { s.contains("#" + it.name, ignoreCase = true) }
+        chosen.forEach { s = s.replace("#" + it.name, "", ignoreCase = true) }
+        val cleaned = s.replace("!!!", "").replace("!!", "").replace(Regex("\\s+"), " ").trim().ifEmpty { input.trim() }
+        taskVm.addTask(
+            TaskEntity(id = java.util.UUID.randomUUID().toString(), title = cleaned, dueDay = day ?: if (folder == "today") today else null, priority = pr, createdAt = java.time.Instant.now()),
+            emptyList(), chosen.map { it.id }.toSet()
+        )
+        input = ""
+    }
+
+    Screen {
+        Header(t("Tasks", "المهام"), t("Everything in one calm place.", "كل شيء في مكان هادئ."))
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            folders.forEach { (id, label) -> FolderChip(label, folder == id, Green) { folder = id } }
+        }
+        if (tags.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                tags.forEach { tg -> FolderChip("# " + tg.name, folder == "tag:" + tg.id, Color(0xFF6B4FB0)) { folder = "tag:" + tg.id } }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        SoftCard(CardWhite, Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+            androidx.compose.material3.OutlinedTextField(
+                value = input, onValueChange = { input = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text(t("Add task... try \"call mom tomorrow !!\"", "أضف مهمة... مثال: «اتصل بأمي غدا !!»"), fontSize = 14.sp) },
+                trailingIcon = { Text("+", fontSize = 28.sp, color = Green, modifier = Modifier.clickable { submit() }.padding(horizontal = 14.dp)) },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { submit() }),
+                shape = RoundedCornerShape(16.dp),
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        SoftCard(CardWhite, Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+            Column {
+                if (list.isEmpty()) Text(t("Nothing here. Nice and clear.", "لا شيء هنا. كل شيء واضح."), color = Muted, modifier = Modifier.padding(8.dp))
+                list.forEachIndexed { idx, tk ->
+                    if (idx > 0) Spacer(Modifier.height(1.dp).fillMaxWidth().background(Color(0xFFEFF2F7)))
+                    Row(Modifier.fillMaxWidth().clickable { onTask(tk.id) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(24.dp).clip(CircleShape).border(2.dp, priorityColor(tk.priority), CircleShape)
+                                .background(if (tk.isCompleted) priorityColor(tk.priority) else Color.Transparent).clickable { toggle(tk) },
+                            contentAlignment = Alignment.Center
+                        ) { if (tk.isCompleted) Icon(ImageVector.vectorResource(R.drawable.ic_sf_tick), null, tint = Color.White, modifier = Modifier.size(14.dp)) }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(tk.title, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Ink, maxLines = 2)
+                            val d = tk.dueDate()
+                            val sub = listOfNotNull(
+                                d?.let { if (it == today) t("Today", "اليوم") else if (it == today.plusDays(1)) t("Tomorrow", "غدا") else it.format(DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())) },
+                                tk.dueTime()?.fmt(),
+                            ) + taskTags[tk.id].orEmpty().map { "#" + it.name }
+                            if (sub.isNotEmpty()) Text(sub.joinToString("  "), fontSize = 12.sp, color = if (d != null && d < today && !tk.isCompleted) Peach else Muted)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolderChip(label: String, selected: Boolean, accent: Color, onClick: () -> Unit) {
+    Text(
+        label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (selected) Color.White else Ink, maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (selected) accent else Color.White).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp)
+    )
 }

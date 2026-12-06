@@ -249,6 +249,11 @@ fun MainScreen(
                 }
             }
             composable(BottomNavItem.Tasks.route) {
+                io.github.benji377.timety.ui.sofiane.SofianeTasks(
+                    onTask = { id -> navController.navigate(AppRoute.taskDetail(id)) },
+                )
+            }
+            composable("tasks_classic") {
                 TaskListScreen(
                     onNavigateToTaskDetail = { taskId ->
                         navController.navigate(AppRoute.taskDetail(taskId))
