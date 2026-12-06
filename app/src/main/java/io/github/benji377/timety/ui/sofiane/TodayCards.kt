@@ -56,7 +56,7 @@ fun PrayerCard(modifier: Modifier = Modifier) {
     val arabic = Locale.getDefault().language == "ar"
     val (prayer, target) = remember(now.withNano(0).withSecond(0)) { PrayerTimes.next(now) }
     val left = Duration.between(now, target).coerceAtLeast(Duration.ZERO)
-    val countdown = "%02d:%02d:%02d".format(left.toHours(), left.toMinutesPart(), left.toSecondsPart())
+    val countdown = run { val t = left.seconds; "%02d:%02d:%02d".format(t / 3600, (t % 3600) / 60, t % 60) }
     Column(
         modifier = modifier
             .background(PrayerBg, RoundedCornerShape(24.dp))
