@@ -227,6 +227,8 @@ fun MainScreen(
                         navController.navigate(AppRoute.recurringTaskDetail(taskId))
                     },
                     onNavigateToCalendar = { navController.navigate(AppRoute.CALENDAR.route) },
+                    onNavigateToTasks = { navController.navigate(BottomNavItem.Tasks.route) },
+                    onNavigateToSettings = { navController.navigate(BottomNavItem.Settings.route) },
                     onNavigateToStatistics = { navController.navigate(AppRoute.STATISTICS.route) }
                 )
             }

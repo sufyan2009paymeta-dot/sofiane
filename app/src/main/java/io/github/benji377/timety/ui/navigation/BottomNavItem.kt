@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import io.github.benji377.timety.R
 import io.github.benji377.timety.ui.theme.FocusColor
+import io.github.benji377.timety.ui.theme.GoalColor
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.UserColor
@@ -20,10 +21,18 @@ sealed class BottomNavItem(
 ) {
     object Home : BottomNavItem(
         "home",
-        R.string.navigationHome,
+        R.string.navigationToday,
         R.drawable.ic_home,
         R.drawable.ic_home_filled,
-        WarningColor
+        TaskColor
+    )
+
+    object Calendar : BottomNavItem(
+        AppRoute.CALENDAR.route,
+        R.string.navigationCalendar,
+        R.drawable.ic_calendar_today_filled,
+        R.drawable.ic_calendar_today_filled,
+        GoalColor
     )
 
     object Focus : BottomNavItem(
@@ -62,11 +71,11 @@ sealed class BottomNavItem(
 /** Items shown in the bottom navigation bar, in display order. */
 val BottomNavItems = listOf(
     BottomNavItem.Home,
-    BottomNavItem.Focus,
-    BottomNavItem.Tasks,
+    BottomNavItem.Calendar,
     BottomNavItem.Habits,
-    BottomNavItem.Settings
+    BottomNavItem.Focus
 )
 
-/** Routes of [BottomNavItems], for membership checks on every navigation. */
-val BottomNavRoutes: Set<String> = BottomNavItems.mapTo(HashSet()) { it.route }
+/** Routes that keep the bottom bar visible: the four tabs plus Tasks and Settings, opened from Today. */
+val BottomNavRoutes: Set<String> =
+    (BottomNavItems + BottomNavItem.Tasks + BottomNavItem.Settings).mapTo(HashSet()) { it.route }

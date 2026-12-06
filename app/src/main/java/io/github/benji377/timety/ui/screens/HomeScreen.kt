@@ -101,6 +101,8 @@ fun HomeScreen(
     onNavigateToRecurringDetail: (String) -> Unit = {},
     onNavigateToCalendar: () -> Unit = {},
     onNavigateToStatistics: () -> Unit = {},
+    onNavigateToTasks: () -> Unit = {},
+    onNavigateToSettings: () -> Unit = {},
     onOpenNameSetting: () -> Unit = {},
 ) {
     val clock = LocalClock.current
@@ -220,9 +222,15 @@ fun HomeScreen(
                         modifier = Modifier.padding(end = AppTheme.spaceSmall),
                     )
                     NeoIconButton(
-                        onClick = onNavigateToCalendar,
-                        icon = AppIcons.CalendarTodayFilled,
-                        contentDescription = stringResource(R.string.commonTooltipCalendar),
+                        onClick = onNavigateToTasks,
+                        icon = AppIcons.Checklist,
+                        contentDescription = stringResource(R.string.navigationTasks),
+                        modifier = Modifier.padding(end = AppTheme.spaceSmall),
+                    )
+                    NeoIconButton(
+                        onClick = onNavigateToSettings,
+                        icon = AppIcons.Person,
+                        contentDescription = stringResource(R.string.settingsTitle),
                         modifier = Modifier.padding(end = AppTheme.spaceSmall),
                     )
                 }
