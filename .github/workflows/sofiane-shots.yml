@@ -1,0 +1,34 @@
+name: Sofiane screenshots
+on:
+  workflow_dispatch:
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run screenshot test
+        continue-on-error: true
+        run: >
+          ./gradlew :app:atdApi34DebugAndroidTest
+          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+          -Pandroid.testInstrumentationRunnerArguments.class=io.github.benji377.timety.ScreenshotTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sofiane-screenshots
+          path: |
+            app/build/outputs/managed_device_android_test_additional_output/
+            app/build/outputs/androidTest-results/managedDevice/

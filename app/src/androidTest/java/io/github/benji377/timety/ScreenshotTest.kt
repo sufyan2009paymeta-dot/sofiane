@@ -112,11 +112,9 @@ class ScreenshotTest {
         pressBack()
 
         // Calendar (calendar icon in the Home app bar)
-        composeTestRule.onNodeWithContentDescription(str(R.string.commonTooltipCalendar))
-            .performClick()
+        composeTestRule.onNodeWithText(str(R.string.navigationCalendar)).performClick()
         composeTestRule.waitForIdle()
         takeScreenshot("08_calendar_screen")
-        pressBack()
 
         // 2. Focus tab
         composeTestRule.onNodeWithText(str(R.string.navigationFocus)).performClick()
@@ -135,8 +133,10 @@ class ScreenshotTest {
         takeScreenshot("06_focus_modes_screen")
         pressBack()
 
-        // 3. Tasks tab
-        composeTestRule.onNodeWithText(str(R.string.navigationTasks)).performClick()
+        // 3. Tasks (icon in the Today app bar)
+        composeTestRule.onNodeWithText(str(R.string.navigationToday)).performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription(str(R.string.navigationTasks)).performClick()
         composeTestRule.waitForIdle()
         takeScreenshot("03_tasks_screen")
 
@@ -160,8 +160,10 @@ class ScreenshotTest {
         takeScreenshot("10_habit_detail_screen")
         pressBack()
 
-        // 5. Settings tab
-        composeTestRule.onNodeWithText(str(R.string.settingsTitle)).performClick()
+        // 5. Settings (icon in the Today app bar)
+        composeTestRule.onNodeWithText(str(R.string.navigationToday)).performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription(str(R.string.settingsTitle)).performClick()
         composeTestRule.waitForIdle()
         takeScreenshot("11_settings_screen")
 
