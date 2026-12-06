@@ -101,7 +101,31 @@ class ScreenshotTest {
         composeTestRule.waitForIdle()
         takeScreenshot("04_focus_screen")
 
-        println("Unlabeled tappables: " + unlabeledTappables.size)
+        // Arabic / RTL pass
+        composeTestRule.runOnUiThread {
+            targetContext.getSystemService(android.app.LocaleManager::class.java)
+                .applicationLocales = android.os.LocaleList.forLanguageTags("ar")
+        }
+        Thread.sleep(3000)
+        composeTestRule.waitForIdle()
+        fun arStr(id: Int): String {
+            var r = ""
+            composeTestRule.activityRule.scenario.onActivity { r = it.getString(id) }
+            return r
+        }
+        fun tab(id: Int) {
+            composeTestRule.onNodeWithText(arStr(id)).performClick()
+            composeTestRule.waitForIdle()
+            Thread.sleep(500)
+        }
+        tab(R.string.navigationToday)
+        takeScreenshot("05_home_ar")
+        tab(R.string.navigationCalendar)
+        takeScreenshot("06_calendar_ar")
+        tab(R.string.navigationHabits)
+        takeScreenshot("07_habits_ar")
+        tab(R.string.navigationFocus)
+        takeScreenshot("08_focus_ar")
     }
 
     // Collected across all screens, so every screenshot is still written before the test fails.
